@@ -244,6 +244,7 @@ body {
   border: 1px solid var(--border-cyan);
   background: rgba(9, 32, 54, 0.9);
   color: var(--text-main);
+  text-decoration: none;
   cursor: pointer;
   clip-path: var(--chamfer-sm);
   transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
@@ -259,6 +260,13 @@ body {
 .hud-btn:disabled {
   opacity: 0.42;
   cursor: not-allowed;
+}
+
+.btn-icon {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  flex-shrink: 0;
 }
 
 .hud-btn-lg {
