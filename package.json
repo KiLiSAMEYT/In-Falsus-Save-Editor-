@@ -1,0 +1,11 @@
+{
+  "name": "in-falsus-save-editor",
+  "private": true,
+  "version": "1.0.0",
+  "description": "In Falsus Save Editor web application",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/verify.js",
+    "build:static": "node scripts/build-static.js"
+  }
+}

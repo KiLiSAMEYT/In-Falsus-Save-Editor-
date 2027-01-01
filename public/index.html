@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>In Falsus — Save Editor</title>
+  <link rel="stylesheet" href="/css/infalsus.css" />
+</head>
+<body>
+  <!-- Layered Mindscape Backdrop -->
+  <div id="bg-layer" class="bg-layer"></div>
+  <div class="bg-hex-grid"></div>
+  <div class="bg-vignette"></div>
+  <div class="bg-scanlines"></div>
+
+  <!-- Drop Overlay -->
+  <div id="drop-overlay" class="drop-overlay hidden">
+    <div class="drop-overlay-box hud-panel">
+      <div class="drop-icon">◇</div>
+      <h2>DROP <span>.sav</span> HERE</h2>
+      <p>Processed 100% locally in your browser.</p>
+    </div>
+  </div>
+
+  <!-- Top Header HUD -->
+  <header class="hud-header">
+    <div class="brand-cluster">
+      <div class="brand-diamond">
+        <span class="brand-diamond-inner"></span>
+      </div>
+      <div class="brand-text">
+        <h1 class="brand-title">IN FALSUS <span>SAVE EDITOR</span></h1>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <div id="save-status-pill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="save-status-text">No save loaded</span>
+      </div>
+
+      <button id="btn-load-local" class="hud-btn hud-btn-cyan" title="Auto-detect and load your local .sav file from your Steam/LocalLow folder">
+        <span class="btn-glyph">◈</span>
+        <span>Load Local Save</span>
+      </button>
+
+      <label id="lbl-open-file" class="hud-btn hud-btn-ghost" title="Load a .sav file from your computer">
+        <span class="btn-glyph">↥</span>
+        <span>Open .sav File</span>
+        <input id="file-input" type="file" accept=".sav" hidden />
+      </label>
+
+      <button id="btn-max-all" class="hud-btn hud-btn-gold" disabled title="Max all skills, unlock all 91 songs, 236 story episodes, 76 encounters, 42 masteries &amp; 100% hex discovery">
+        <span class="btn-glyph">⚡</span>
+        <span>Max &amp; Unlock All</span>
+      </button>
+
+      <button id="btn-download" class="hud-btn hud-btn-mint" disabled title="Download the modified .sav file">
+        <span class="btn-glyph">↧</span>
+        <span>Download .sav</span>
+        <span id="download-dirty-badge" class="dirty-badge hidden">0</span>
+      </button>
+
+      <button id="btn-write-local" class="hud-btn hud-btn-primary" disabled title="Write directly to the local game save folder with automatic .bak backup">
+        <span class="btn-glyph">✓</span>
+        <span>Write to Game</span>
+        <span id="dirty-badge" class="dirty-badge hidden">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Live Save Telemetry Strip -->
+  <section id="telemetry-strip" class="telemetry-strip hidden">
+    <div class="telemetry-item">
+      <span class="telemetry-label">MASTERY</span>
+      <span class="telemetry-value" id="tel-mastery">0 / 0</span>
+    </div>
+    <div class="telemetry-item">
+      <span class="telemetry-label">DISCOVERY 100%</span>
+      <span class="telemetry-value" id="tel-discovery">0 / 42</span>
+    </div>
+    <div class="telemetry-item">
+      <span class="telemetry-label">SONGS (STORY)</span>
+      <span class="telemetry-value" id="tel-songs-story">0 / 91</span>
+    </div>
+    <div class="telemetry-item">
+      <span class="telemetry-label">DIVE / ARCADE</span>
+      <span class="telemetry-value" id="tel-songs-arcade">0 / 91</span>
+    </div>
+    <div class="telemetry-item">
+      <span class="telemetry-label">STORY READ</span>
+      <span class="telemetry-value" id="tel-stories">0 / 236</span>
+    </div>
+    <div class="telemetry-item">
+      <span class="telemetry-label">ENCOUNTERS</span>
+      <span class="telemetry-value" id="tel-encounters">0 / 76</span>
+    </div>
+    <div class="telemetry-item">
+      <span class="telemetry-label">CARDS / IOTAS</span>
+      <span class="telemetry-value" id="tel-inv">0 / 0</span>
+    </div>
+    <div class="telemetry-item telemetry-currency">
+      <span class="telemetry-label">ARCADE CURRENCY</span>
+      <span class="telemetry-value" id="tel-currency">0 / 500</span>
+    </div>
+  </section>
+
+  <!-- Navigation Tabs -->
+  <nav id="hud-nav" class="hud-nav hidden">
+    <button class="nav-tab active" data-tab="characters">
+      <span class="nav-idx">01</span>
+      <span class="nav-label">Characters &amp; Skills</span>
+    </button>
+    <button class="nav-tab" data-tab="songs">
+      <span class="nav-idx">02</span>
+      <span class="nav-label">Songs &amp; Dive Records</span>
+    </button>
+    <button class="nav-tab" data-tab="story">
+      <span class="nav-idx">03</span>
+      <span class="nav-label">Story &amp; Encounters</span>
+    </button>
+    <button class="nav-tab" data-tab="recipes">
+      <span class="nav-idx">04</span>
+      <span class="nav-label">Blueprints &amp; Mastery</span>
+    </button>
+    <button class="nav-tab" data-tab="inventory">
+      <span class="nav-idx">05</span>
+      <span class="nav-label">Inventory &amp; System</span>
+    </button>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main class="hud-main">
+    <!-- Empty / Welcome State -->
+    <section id="empty-state" class="empty-state">
+      <div class="welcome-card hud-panel">
+        <div class="welcome-kicker">SYSTEM STANDBY // MEMORYPACK V4</div>
+        <h2 class="welcome-heading">In Falsus <span>Save Editor</span></h2>
+        <p class="welcome-desc">
+          Drag &amp; drop your <code>.sav</code> file anywhere on this window, or load directly from your local Steam / LocalLow directory.
+        </p>
+
+        <div id="local-saves-list" class="local-saves-list"></div>
+
+        <div class="welcome-buttons">
+          <button id="btn-welcome-load-local" class="hud-btn hud-btn-lg hud-btn-cyan">
+            <span>◈ Load Local Default Save</span>
+          </button>
+          <label id="lbl-welcome-open-file" class="hud-btn hud-btn-lg hud-btn-ghost">
+            <span>↥ Browse .sav File</span>
+            <input id="file-input-welcome" type="file" accept=".sav" hidden />
+          </label>
+        </div>
+
+        <div class="welcome-features">
+          <div class="feat-chip">◆ Max All 5 Characters &amp; Global Skills</div>
+          <div class="feat-chip">◆ Unlock All Scenario Song &amp; Dive Records</div>
+          <div class="feat-chip">◆ Unlock 236 Story Nodes &amp; 76 Encounters by Act</div>
+          <div class="feat-chip">◆ Complete All 42 Masteries &amp; 100% Discovery</div>
+          <div class="feat-chip">◆ Boost 40 Iota Types, Memory Cards &amp; System Flags</div>
+          <div class="feat-chip">◆ Automatic .bak Backup &amp; Running-Game Guard</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: CHARACTERS & SKILLS -->
+    <section id="tab-characters" class="tab-panel hidden">
+      <div class="panel-header">
+        <div>
+          <div class="panel-kicker">SECTION 01 // CHARACTER SKILL MATRIX</div>
+          <h2 class="panel-title">Character Levels &amp; Skill Matrix</h2>
+        </div>
+        <div class="panel-toolbar">
+          <button id="btn-char-max-selected" class="hud-btn hud-btn-cyan">Max Selected Character</button>
+          <button id="btn-char-max-all" class="hud-btn hud-btn-gold">Max All Characters</button>
+          <button id="btn-char-reset-all" class="hud-btn hud-btn-danger">Reset All to Base</button>
+        </div>
+      </div>
+
+      <div id="character-cards" class="char-grid"></div>
+
+      <div class="skills-split">
+        <div class="hud-panel skills-card">
+          <div class="card-head">
+            <h3 id="selected-char-title">Character Skills</h3>
+            <span id="selected-char-badge" class="badge">NIA</span>
+          </div>
+          <p class="card-sub">
+            Character skill levels are derived directly from Blueprint Mastery rewards. Use <strong>− / +</strong> to toggle the corresponding Mastery challenges.
+          </p>
+          <div id="char-skills-list" class="skills-list"></div>
+        </div>
+
+        <div class="hud-panel skills-card">
+          <div class="card-head">
+            <h3>Global Skills</h3>
+            <span class="badge badge-mint">SHARED</span>
+          </div>
+          <p class="card-sub">
+            Shared across all 5 characters (expands card inventory, boosts Discovery, Intuition, Iota Potency, and retrieval rates).
+          </p>
+          <div id="global-skills-list" class="skills-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SONGS & ARCADE -->
+    <section id="tab-songs" class="tab-panel hidden">
+      <div class="panel-header">
+        <div>
+          <div class="panel-kicker">SECTION 02 // TRACK ARCHIVE &amp; DIVE RECORDS</div>
+          <h2 class="panel-title">Track Archive &amp; Dive Records</h2>
+        </div>
+        <div class="panel-toolbar">
+          <div class="currency-control">
+            <span class="ctrl-label">ARCADE CURRENCY</span>
+            <input id="arcade-currency-range" type="range" min="0" max="500" step="10" value="0" />
+            <input id="arcade-currency-num" type="number" min="0" max="500" value="0" class="hud-input-sm" />
+          </div>
+          <button id="btn-unlock-dive-bosses" class="hud-btn hud-btn-cyan" title="Unlock and clear interference (0%) on all 16 Dive Record boss songs">◈ Unlock 16 Dive Bosses</button>
+          <button id="btn-unlock-all-songs" class="hud-btn hud-btn-gold">★ Unlock All</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div id="pack-filters" class="chip-group"></div>
+        <input id="song-search" type="search" class="hud-input" placeholder="Search song title, artist, or slug..." />
+      </div>
+
+      <div id="songs-grid" class="songs-grid"></div>
+    </section>
+
+    <!-- TAB 3: STORY & ENCOUNTERS -->
+    <section id="tab-story" class="tab-panel hidden">
+      <div class="panel-header">
+        <div>
+          <div class="panel-kicker">SECTION 03 // NARRATIVE TIMELINE &amp; ENCOUNTERS</div>
+          <h2 class="panel-title">Story Timeline &amp; Encounters</h2>
+        </div>
+        <div class="panel-toolbar">
+          <button id="btn-unlock-all-story" class="hud-btn hud-btn-gold">★ Unlock All 236 Stories</button>
+          <button id="btn-clear-all-encounters" class="hud-btn hud-btn-cyan">✓ Clear All Encounters</button>
+        </div>
+      </div>
+
+      <div class="progress-pair">
+        <div class="hud-panel progress-card">
+          <div class="prog-top">
+            <span class="prog-title">STORY EPISODES READ</span>
+            <span class="prog-num" id="story-prog-text">0 / 236</span>
+          </div>
+          <div class="prog-bar"><div class="prog-fill fill-cyan" id="story-prog-fill"></div></div>
+          <div class="prog-foot">
+            <label class="toggle-row">
+              <input id="toggle-fast-forward" type="checkbox" />
+              <span>Enable Story Fast-Forward Skipping</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="hud-panel progress-card">
+          <div class="prog-top">
+            <span class="prog-title">ENCOUNTERS CLEARED (REAL)</span>
+            <span class="prog-num" id="enc-prog-text">0 / 76</span>
+          </div>
+          <div class="prog-bar"><div class="prog-fill fill-mint" id="enc-prog-fill"></div></div>
+          <div class="prog-foot">
+            <span class="muted">Marks playable encounters with <code>SuccessType.Real</code> while preserving existing BattleScores.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div id="story-act-filters" class="chip-group"></div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="chip-group">
+          <button class="filter-chip active" data-story-view="both">Both</button>
+          <button class="filter-chip" data-story-view="stories">Story Episodes (236)</button>
+          <button class="filter-chip" data-story-view="encounters">Encounters (76)</button>
+        </div>
+        <div class="chip-group">
+          <button class="filter-chip active" data-story-status="all">All</button>
+          <button class="filter-chip" data-story-status="incomplete">Incomplete</button>
+          <button class="filter-chip" data-story-status="completed">Completed</button>
+        </div>
+        <input id="story-search" type="search" class="hud-input" placeholder="Search episode code, date, POV, reward, or opponent..." />
+      </div>
+
+      <div id="story-acts-container" class="acts-stack"></div>
+    </section>
+
+    <!-- TAB 4: RECIPES & MASTERY -->
+    <section id="tab-recipes" class="tab-panel hidden">
+      <div class="panel-header">
+        <div>
+          <div class="panel-kicker">SECTION 04 // BLUEPRINTS &amp; MASTERY CHALLENGES</div>
+          <h2 class="panel-title">Blueprints &amp; Mastery Challenges</h2>
+        </div>
+        <div class="panel-toolbar">
+          <button id="btn-unlock-all-mastery" class="hud-btn hud-btn-gold">★ Unlock All Mastery (42/42)</button>
+          <button id="btn-unlock-all-discovery" class="hud-btn hud-btn-cyan">◈ 100% Hex Discovery (42/42)</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div id="recipe-char-filters" class="chip-group"></div>
+        <div id="recipe-act-filters" class="chip-group"></div>
+        <input id="recipe-search" type="search" class="hud-input" placeholder="Search blueprint title, code (1-1-n), or Act..." />
+      </div>
+
+      <div id="recipes-grid" class="recipes-grid"></div>
+    </section>
+
+    <!-- TAB 5: INVENTORY & SYSTEM -->
+    <section id="tab-inventory" class="tab-panel hidden">
+      <div class="panel-header">
+        <div>
+          <div class="panel-kicker">SECTION 05 // IOTA, MEMORY CARDS &amp; SYSTEM FLAGS</div>
+          <h2 class="panel-title">Iota Vault, Memory Cards &amp; System Flags</h2>
+        </div>
+      </div>
+
+      <div class="inv-top-grid">
+        <!-- Iota Booster -->
+        <div class="hud-panel inv-panel">
+          <div class="card-head">
+            <h3>Iota Inventory (40 Types)</h3>
+            <span class="badge badge-cyan" id="iota-count-badge">0 stacks</span>
+          </div>
+          <p class="card-sub">
+            Automatically deduplicates 12-byte keys and sorts canonically by <code>baseIotaIdPotency</code> for safe in-game loading.
+          </p>
+          <div class="form-row">
+            <label>Target Potency: <strong id="iota-pot-val">120</strong></label>
+            <input id="iota-pot-range" type="range" min="100" max="200" step="1" value="120" />
+          </div>
+          <div class="form-row">
+            <label>Minimum Count per Type:</label>
+            <input id="iota-cnt-input" type="number" min="1" max="999" value="50" class="hud-input-sm" />
+          </div>
+          <div class="btn-row">
+            <button id="btn-boost-iotas" class="hud-btn hud-btn-cyan">Boost Owned Iotas</button>
+            <button id="btn-unlock-all-iotas" class="hud-btn hud-btn-gold">Unlock All 40 Iota Types</button>
+          </div>
+        </div>
+
+        <!-- System Flags -->
+        <div class="hud-panel inv-panel">
+          <div class="card-head">
+            <h3>System Flags &amp; Tutorials</h3>
+            <span class="badge badge-mint">SYSTEM</span>
+          </div>
+          <div class="toggles-stack">
+            <label class="toggle-row">
+              <input id="toggle-assist-mode" type="checkbox" />
+              <span>Enable Assist Mode</span>
+            </label>
+            <label class="toggle-row">
+              <input id="toggle-arcade-mode" type="checkbox" />
+              <span>Unlock Dive Records (Arcade Mode)</span>
+            </label>
+            <label class="toggle-row">
+              <input id="toggle-sys-ff" type="checkbox" />
+              <span>Allow Story Fast-Forward Skipping</span>
+            </label>
+            <div class="form-row compact">
+              <label>Active Character:</label>
+              <select id="select-active-char" class="hud-select">
+                <option value="0">Nia</option>
+                <option value="1">Mei</option>
+                <option value="2">Ayame</option>
+                <option value="3">Iris</option>
+                <option value="4">Story</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-complete-tutorials" class="hud-btn hud-btn-cyan">Complete All Tutorials &amp; Grants</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Iota Overview Matrix -->
+      <div class="hud-panel inv-section">
+        <div class="card-head">
+          <h3>All 40 Iota Types by Color &amp; Tier</h3>
+        </div>
+        <div id="iota-matrix" class="iota-matrix"></div>
+      </div>
+
+      <!-- Card Inventory -->
+      <div class="hud-panel inv-section">
+        <div class="card-head">
+          <h3>Crafted Memory Cards (Card Inventory)</h3>
+          <div class="panel-toolbar">
+            <input id="card-boost-pow" type="number" min="100" max="99999" value="9999" class="hud-input-sm" title="Minimum Power" />
+            <input id="card-boost-fort" type="number" min="100" max="99999" value="9999" class="hud-input-sm" title="Minimum Fortitude" />
+            <button id="btn-max-all-cards" class="hud-btn hud-btn-gold">Boost All Card Stats</button>
+            <button id="btn-sr-all-cards" class="hud-btn hud-btn-cyan">Upgrade All to SR</button>
+          </div>
+        </div>
+        <div id="cards-grid" class="cards-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
