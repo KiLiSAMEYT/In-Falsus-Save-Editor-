@@ -100,6 +100,7 @@ const state = {
   isPublicWeb: false,
   gameRunning: false,
   dirtyCount: 0,
+  dirtyKeys: new Set(),
   selectedChar: 0,
   activeTab: 'characters',
   packFilter: 'all',
@@ -133,7 +134,12 @@ function escapeHtml(s) {
     .replace(/"/g, '&quot;');
 }
 
-function markDirty(delta = 1) {
+function markDirty(delta = 1, key = null) {
+  if (key && state.dirtyKeys.has(key)) {
+    renderTelemetry();
+    return;
+  }
+  if (key) state.dirtyKeys.add(key);
   state.dirtyCount += delta;
   const badge = $('#dirty-badge');
   const dlBadge = $('#download-dirty-badge');
@@ -155,6 +161,7 @@ function markDirty(delta = 1) {
 
 function resetDirty() {
   state.dirtyCount = 0;
+  state.dirtyKeys.clear();
   const badge = $('#dirty-badge');
   const dlBadge = $('#download-dirty-badge');
   if (badge) badge.classList.add('hidden');
@@ -911,7 +918,7 @@ function renderInventoryTab() {
         if (f === 'pow') updateCardStats(state.save, idx, { basePower: Number(inp.value) });
         if (f === 'fort') updateCardStats(state.save, idx, { baseFortitude: Number(inp.value) });
         if (f === 'sr') updateCardStats(state.save, idx, { isSR: inp.checked });
-        markDirty();
+        markDirty(1, `card-${idx}-${f}`);
       });
     });
     cGrid.appendChild(el);
@@ -1134,10 +1141,15 @@ async function init() {
 
   // Songs tab actions
   const syncCurr = (val) => {
+    const prev = state.save.arcade.currency;
     setArcadeCurrency(state.save, Number(val));
     $('#arcade-currency-range').value = state.save.arcade.currency;
     $('#arcade-currency-num').value = state.save.arcade.currency;
-    markDirty();
+    if (state.save.arcade.currency !== prev) {
+      markDirty(1, 'arcade-currency');
+    } else {
+      renderTelemetry();
+    }
   };
   $('#arcade-currency-range').addEventListener('input', (e) => syncCurr(e.target.value));
   $('#arcade-currency-num').addEventListener('change', (e) => syncCurr(e.target.value));
